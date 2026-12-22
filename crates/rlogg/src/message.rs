@@ -59,6 +59,8 @@ pub enum Command {
     DarkTheme,
     Zoom(i32),
     NextTab { forward: bool },
+    Highlighters,
+    Preferences,
     About,
 }
 

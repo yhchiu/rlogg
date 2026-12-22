@@ -1,5 +1,6 @@
 //! The main window.
 
+use crate::dialogs;
 use crate::export::{self, Lines};
 use crate::find_bar::FindBar;
 use crate::format;
@@ -357,7 +358,7 @@ impl Ui {
             }
             Message::Saved(result) => {
                 self.notice = match result {
-                    Ok(lines) => format!("Saved {} lines", format::count(lines)),
+                    Ok(lines) => format!("Saved {}", format::lines(lines)),
                     Err(e) => format!("Saving failed: {e}"),
                 };
                 self.update_status();
@@ -379,7 +380,8 @@ impl Ui {
                 self.notice.clear();
                 self.update_status();
             }
-            ViewEvent::FollowChanged => {
+            ViewEvent::FollowStopped => {
+                tab.set_follow(false);
                 self.rebuild_menu();
                 self.update_status();
             }
@@ -431,8 +433,7 @@ impl Ui {
             Command::FocusSearch => self.focus_search(),
             Command::ToggleFollow => {
                 if let Some(tab) = self.current() {
-                    let follow = !tab.main.follow();
-                    tab.main.set_follow(follow);
+                    tab.set_follow(!tab.main.follow());
                 }
                 self.rebuild_menu();
                 self.update_status();
@@ -506,6 +507,18 @@ impl Ui {
                     self.tab_selected();
                 }
             }
+            Command::Highlighters => {
+                if let Some(rules) = dialogs::highlighters(&self.settings.highlighters) {
+                    self.settings.highlighters = rules;
+                    self.settings_changed();
+                }
+            }
+            Command::Preferences => {
+                if let Some(settings) = dialogs::preferences(&self.settings) {
+                    self.settings = settings;
+                    self.settings_changed();
+                }
+            }
             Command::About => {
                 dialog::message_title("About rlogg");
                 dialog::message_default(&format!(
@@ -542,6 +555,8 @@ impl Ui {
         self.status.set_label_color(p.text);
         self.welcome.set_label_color(p.gutter_text);
         self.find.input.set_cursor_color(p.text);
+        self.find.regex.set_selection_color(p.selection);
+        self.find.case.set_selection_color(p.selection);
         for tab in &mut self.tabs {
             tab.search.apply_look(&look);
             tab.refresh_views();
@@ -564,7 +579,7 @@ impl Ui {
             parts.push(format!("Loading {done}%"));
         }
         parts.push(format::size(status.file_size));
-        parts.push(format!("{} lines", format::count(status.line_count)));
+        parts.push(format::lines(status.line_count));
         parts.push(status.encoding.name().to_owned());
         if tab.main.follow() {
             parts.push("Following".into());
@@ -959,7 +974,7 @@ impl Ui {
             return alert("There are no lines to save.");
         }
         let mut chooser = NativeFileChooser::new(FileDialogType::BrowseSaveFile);
-        chooser.set_title(&format!("Save {} lines", format::count(lines.len())));
+        chooser.set_title(&format!("Save {}", format::lines(lines.len())));
         chooser.set_option(FileDialogOptions::SaveAsConfirm | FileDialogOptions::NewFolder);
         if let Some(dir) = parent_of(&doc) {
             let _ = chooser.set_directory(&dir);

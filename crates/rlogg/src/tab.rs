@@ -94,7 +94,7 @@ impl Tab {
             let emit = move |event| sender.send(Message::View(id, pane, event));
             LogView::new(pane, model.clone(), look.clone(), emit)
         };
-        let mut main = view(Pane::Main);
+        let main = view(Pane::Main);
         main.widget().clone().resize(x, y, w, main_h);
         let mut bottom = Flex::new(x, y + main_h, w, h - main_h, None).column();
         bottom.set_margin(0);
@@ -106,10 +106,9 @@ impl Tab {
         group.size_range_by_child(main.widget(), 100, 60, i32::MAX, i32::MAX);
         group.size_range_by_child(&bottom, 100, SEARCH_BAR + 20, i32::MAX, i32::MAX);
         group.end();
-        main.set_follow(file.follow);
         search.set(&file.search, file.search_options);
 
-        Ok(Tab {
+        let mut tab = Tab {
             id,
             group,
             model,
@@ -119,7 +118,15 @@ impl Tab {
             active: Pane::Main,
             notified,
             pending_top: (file.top_line > 0 && !file.follow).then_some(file.top_line),
-        })
+        };
+        tab.set_follow(file.follow);
+        Ok(tab)
+    }
+
+    /// Keeps both views at their end while the file grows, or stops doing so.
+    pub fn set_follow(&mut self, follow: bool) {
+        self.main.set_follow(follow);
+        self.filtered.set_follow(follow);
     }
 
     pub fn doc(&self) -> Arc<Document> {
@@ -333,6 +340,10 @@ impl SearchBar {
     pub fn apply_look(&mut self, look: &Look) {
         self.input.set_text_font(crate::ui::LOG_FONT);
         self.input.set_cursor_color(look.palette.text);
+        let toggles = [&self.regex, &self.case, &self.boolean, &self.inverse];
+        for toggle in toggles {
+            toggle.clone().set_selection_color(look.palette.selection);
+        }
         self.result.set_frame(FrameType::FlatBox);
         self.result.set_color(look.palette.panel);
     }

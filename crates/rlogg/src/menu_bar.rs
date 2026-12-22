@@ -175,6 +175,19 @@ pub fn fill(
             MenuFlag::Radio
         }
     };
+    add(
+        "&Tools/&Highlighters...\t",
+        none,
+        normal,
+        command(Command::Highlighters),
+    );
+    add(
+        "&Tools/&Preferences...\t",
+        none,
+        normal,
+        command(Command::Preferences),
+    );
+
     let detect = radio(encoding.is_none()) | divider;
     add(
         "En&coding/&Detect\t",

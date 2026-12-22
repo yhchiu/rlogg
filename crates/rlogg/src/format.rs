@@ -13,6 +13,12 @@ pub fn count(n: u64) -> String {
     result
 }
 
+/// A number of lines, such as `1 line` or `2,000 lines`.
+pub fn lines(n: u64) -> String {
+    let noun = if n == 1 { "line" } else { "lines" };
+    format!("{} {noun}", count(n))
+}
+
 /// A size with a binary unit, such as `1.5 GiB`.
 pub fn size(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["KiB", "MiB", "GiB", "TiB", "PiB"];
@@ -64,6 +70,8 @@ mod tests {
         assert_eq!(count(999), "999");
         assert_eq!(count(1_000), "1,000");
         assert_eq!(count(47_427_781), "47,427,781");
+        assert_eq!(lines(1), "1 line");
+        assert_eq!(lines(2_000), "2,000 lines");
         assert_eq!(size(1023), "1023 bytes");
         assert_eq!(size(1024), "1.0 KiB");
         assert_eq!(size((1 << 20) - 1), "1.0 MiB");

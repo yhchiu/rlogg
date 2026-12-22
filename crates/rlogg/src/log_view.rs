@@ -26,7 +26,8 @@ const AUTO_SCROLL: f64 = 0.04;
 #[derive(Clone, Debug, PartialEq)]
 pub enum ViewEvent {
     Selected,
-    FollowChanged,
+    /// The user scrolled away from the end while following.
+    FollowStopped,
     ToggleMark,
     Menu,
     Zoom(i32),
@@ -103,6 +104,8 @@ struct State {
     /// Longest line seen so far, for the horizontal scroll bar.
     max_cols: usize,
     selection: Selection,
+    /// How often the file had been replaced at the last refresh.
+    resets: u64,
     follow: bool,
     metrics: Metrics,
     lines: Vec<CachedLine>,
@@ -135,6 +138,7 @@ impl LogView {
             left: 0,
             max_cols: 0,
             selection: Selection::None,
+            resets: 0,
             follow: false,
             metrics: Metrics::default(),
             lines: Vec::new(),
@@ -261,7 +265,7 @@ impl State {
     fn stop_following(&mut self) {
         if self.follow {
             self.follow = false;
-            (self.emit)(ViewEvent::FollowChanged);
+            (self.emit)(ViewEvent::FollowStopped);
         }
     }
 
@@ -285,8 +289,10 @@ impl State {
     fn refresh(&mut self) {
         self.loaded_top = None;
         self.ticks.key = TicksKey::default();
-        let status = self.model.borrow().status.clone();
-        if status.line_count == 0 {
+        let resets = self.model.borrow().status.resets;
+        if self.resets != resets {
+            // The file has other content now.
+            self.resets = resets;
             self.selection = Selection::None;
             self.max_cols = 0;
             self.left = 0;

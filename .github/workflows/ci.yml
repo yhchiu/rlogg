@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install libraries and test tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends cmake ninja-build \
+            libx11-dev libxext-dev libxft-dev libxinerama-dev libxcursor-dev libxrender-dev \
+            libxfixes-dev libpango1.0-dev libgl1-mesa-dev libglu1-mesa-dev \
+            xvfb openbox xdotool xclip imagemagick fonts-dejavu-core fonts-noto-cjk
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: linux-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: rustup toolchain install
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - run: cargo build --release --locked
+      - name: End-to-end test
+        run: |
+          mkdir -p screenshots
+          E2E_SCREENSHOTS=screenshots scripts/e2e.sh target/release/rlogg
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots-linux
+          path: screenshots
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rlogg-linux-x86_64
+          path: target/release/rlogg
+
+  # The released Windows program. It is built on Linux, see docs/adr/0003.
+  windows-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the cross compiler
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends cmake ninja-build mingw-w64
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: windows-build-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
+      - run: rustup toolchain install
+      - name: Build and check the imports against Windows Server 2012
+        run: scripts/build-windows.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rlogg-windows-x86_64
+          path: dist/rlogg.exe
+
+  windows:
+    needs: windows-build
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: rlogg-windows-x86_64
+          path: dist
+      - name: Run the program
+        shell: pwsh
+        run: scripts/smoke.ps1 dist/rlogg.exe screenshots
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots-windows
+          path: screenshots
+          if-no-files-found: ignore
+      - run: rustup toolchain install
+      - run: cargo test --workspace --locked
+
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install ninja
+      - run: rustup toolchain install
+      - run: cargo test --workspace --locked
+      - run: cargo build --release --locked
+      - run: target/release/rlogg --version
+      - uses: actions/upload-artifact@v6
+        with:
+          name: rlogg-macos-aarch64
+          path: target/release/rlogg

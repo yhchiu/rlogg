@@ -1,0 +1,73 @@
+# Starts the Windows program on a real desktop, searches with the keyboard,
+# quits, and checks the settings that it saved.
+#
+# usage: scripts/smoke.ps1 PROGRAM SCREENSHOT_DIRECTORY
+param(
+    [Parameter(Mandatory)] [string] $Program,
+    [Parameter(Mandatory)] [string] $Screenshots
+)
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+
+$work = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
+New-Item -ItemType Directory $work, $Screenshots -Force | Out-Null
+$log = Join-Path $work 'app.log'
+$settings = Join-Path $work 'settings.toml'
+1..5000 | ForEach-Object {
+    $level = if ($_ % 100) { 'INFO' } else { 'ERROR' }
+    "2026-01-01 00:00:00 $level request $_ 完成 完了 완료"
+} | Set-Content $log -Encoding utf8NoBOM
+Set-Content $settings ''
+
+function Save-Screenshot([string] $Name) {
+    $area = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $bitmap = [Drawing.Bitmap]::new($area.Width, $area.Height)
+    $graphics = [Drawing.Graphics]::FromImage($bitmap)
+    $graphics.CopyFromScreen($area.Location, [Drawing.Point]::Empty, $area.Size)
+    $bitmap.Save((Join-Path (Resolve-Path $Screenshots) "$Name.png"))
+}
+
+function Send([string] $Keys) {
+    [Windows.Forms.SendKeys]::SendWait($Keys)
+    Start-Sleep -Milliseconds 700
+}
+
+$process = Start-Process $Program -ArgumentList '--settings', $settings, $log -PassThru
+try {
+    foreach ($i in 1..100) {
+        $process.Refresh()
+        if ($process.HasExited) { throw "The program ended with code $($process.ExitCode)" }
+        if ($process.MainWindowHandle -ne 0) { break }
+        Start-Sleep -Milliseconds 100
+    }
+    Start-Sleep 1
+    if (-not (New-Object -ComObject WScript.Shell).AppActivate($process.Id)) {
+        throw 'No window appeared'
+    }
+    Start-Sleep 1
+    Send '^+f'
+    Send 'ERROR.*4200{ENTER}'
+    Save-Screenshot 'search'
+
+    # A window that nobody uses should take next to no processor time.
+    $process.Refresh()
+    $before = $process.TotalProcessorTime
+    Start-Sleep 5
+    $process.Refresh()
+    $used = ($process.TotalProcessorTime - $before).TotalMilliseconds
+    '{0}: {1} ms of CPU time in 5 idle seconds, {2:n1} MiB of memory' -f `
+        [Environment]::OSVersion.VersionString, $used, ($process.WorkingSet64 / 1MB)
+
+    Send '^q'
+    if (-not $process.WaitForExit(20000)) { throw 'The program does not end' }
+}
+finally {
+    if (-not $process.HasExited) {
+        Save-Screenshot 'failure'
+        $process.Kill()
+    }
+}
+$saved = Get-Content $settings -Raw
+if (-not $saved.Contains('search = "ERROR.*4200"')) { throw "Wrong settings:`n$saved" }
+Remove-Item $work -Recurse
+'passed'

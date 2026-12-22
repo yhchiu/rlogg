@@ -55,7 +55,6 @@ pub struct Status {
     pub indexed: u64,
     pub file_size: u64,
     pub encoding: TextEncoding,
-    pub modified: Option<SystemTime>,
     /// The existing content has not been indexed completely yet.
     pub loading: bool,
     /// The file could not be read. The last known content is kept.
@@ -69,7 +68,6 @@ struct State {
     resets: u64,
     revision: u64,
     file_size: u64,
-    modified: Option<SystemTime>,
     indexing: bool,
     unpacking: bool,
     read_error: Option<String>,
@@ -183,7 +181,6 @@ impl Document {
                 resets: 0,
                 revision: 0,
                 file_size: 0,
-                modified: None,
                 indexing: true,
                 unpacking: format.is_some(),
                 read_error: None,
@@ -225,7 +222,6 @@ impl Document {
             indexed: index.size(),
             file_size: state.file_size.max(index.size()),
             encoding: state.encoding,
-            modified: state.modified,
             loading: state.loading(),
             error: state.unpack_error.clone().or(state.read_error.clone()),
         }
@@ -519,11 +515,7 @@ impl Shared {
             head: Vec::new(),
             tail: Vec::new(),
         });
-        {
-            let mut state = self.lock();
-            state.file_size = size;
-            state.modified = modified;
-        }
+        self.lock().file_size = size;
 
         if size > indexed {
             indexed = self.index_from(&file, indexed, size, throttle)?;

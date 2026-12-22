@@ -79,8 +79,10 @@ pub const UI_FONT: Font = Font::Helvetica;
 pub struct Look {
     pub palette: &'static Palette,
     pub font_size: i32,
-    /// Font for East Asian wide characters.
+    /// Font for East Asian wide characters in the log.
     pub wide_font: Font,
+    /// Font for text fields with patterns.
+    pub pattern_font: Font,
     pub line_numbers: bool,
     pub hide_ansi: bool,
     pub highlighters: Vec<CompiledHighlighter>,
@@ -127,6 +129,7 @@ impl Look {
             },
             font_size: settings.font_size,
             wide_font: LOG_FONT,
+            pattern_font: LOG_FONT,
             line_numbers: settings.line_numbers,
             hide_ansi: settings.hide_ansi,
             // The editor refuses broken rules, so only a file edited by hand
@@ -139,15 +142,22 @@ impl Look {
         }
     }
 
-    /// Fonts for western languages have no East Asian characters. Other
-    /// systems then take them from another font, but on Windows only a few fonts
-    /// are linked to others. The font of the user interface is one of them.
-    /// Needs `LOG_FONT` to be set.
-    pub fn choose_wide_font(&mut self) {
-        draw::set_font(LOG_FONT, self.font_size);
-        // A missing character is drawn as a box that takes one cell.
-        let has_wide = draw::width("\u{4E00}") > 1.5 * draw::width("0");
-        self.wide_font = if has_wide { LOG_FONT } else { UI_FONT };
+    /// Chooses the fonts for characters that `LOG_FONT` does not have, such as
+    /// East Asian characters in a font for western languages. Needs `LOG_FONT`
+    /// to be set.
+    ///
+    /// Other systems find good substitutes, but Windows links only some fonts to
+    /// others, and for the rest it takes glyphs that can have a wrong size. The
+    /// font of the user interface is linked to fonts for all these languages.
+    pub fn choose_fonts(&mut self) {
+        // Large, so that rounding to pixels does not matter.
+        draw::set_font(LOG_FONT, 100);
+        let cells = draw::width("\u{4E00}") / draw::width("0").max(1.0);
+        let choose = |fits| if fits { LOG_FONT } else { UI_FONT };
+        // Monospaced fonts with East Asian characters make them two cells wide.
+        self.wide_font = choose(!cfg!(windows) || cells > 1.95);
+        // A character that no font has is a box of about one cell.
+        self.pattern_font = choose(cells > 1.5);
     }
 }
 

@@ -1,5 +1,5 @@
 # Starts the Windows program on a real desktop, searches with the keyboard,
-# quits, and checks the settings that it saved.
+# rotates the log, quits, and checks the settings that it saved.
 #
 # usage: scripts/smoke.ps1 PROGRAM SCREENSHOT_DIRECTORY
 param(
@@ -8,6 +8,10 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace Native -Name User32 -MemberDefinition @'
+[DllImport("user32.dll")]
+public static extern bool GetWindowRect(IntPtr window, int[] sides);
+'@
 
 $work = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
 New-Item -ItemType Directory $work, $Screenshots -Force | Out-Null
@@ -45,6 +49,11 @@ try {
         throw 'No window appeared'
     }
     Start-Sleep 1
+    $sides = [int[]]::new(4)
+    [Native.User32]::GetWindowRect($process.MainWindowHandle, $sides) | Out-Null
+    "window: $sides"
+    if ($sides[1] -lt 0) { throw 'The title bar is above the screen' }
+
     Send '^+f'
     Send 'ERROR.*4200{ENTER}'
     Save-Screenshot 'search'
@@ -57,6 +66,12 @@ try {
     $used = ($process.TotalProcessorTime - $before).TotalMilliseconds
     '{0}: {1} ms of CPU time in 5 idle seconds, {2:n1} MiB of memory' -f `
         [Environment]::OSVersion.VersionString, $used, ($process.WorkingSet64 / 1MB)
+
+    # An open file must not get in the way of log rotation.
+    Rename-Item $log 'app.log.1'
+    Set-Content $log 'ERROR 4200 in the next file' -Encoding utf8NoBOM
+    Start-Sleep 2
+    Save-Screenshot 'rotated'
 
     Send '^q'
     if (-not $process.WaitForExit(20000)) { throw 'The program does not end' }

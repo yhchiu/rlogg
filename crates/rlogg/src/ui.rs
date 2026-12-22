@@ -74,12 +74,10 @@ impl Ui {
         app::set_scrollbar_size(15);
         let (outbox, inbox) = Outbox::new();
         let look = Rc::new(RefCell::new(Look::new(&settings)));
-        let (w, h) = settings.window_size;
+        let screen = app::screen_work_area(0);
+        let (x, y, w, h) = window_place(settings.window_size, screen);
 
-        let mut window = Window::default()
-            .with_size(w.max(500), h.max(300))
-            .with_label("rlogg")
-            .center_screen();
+        let mut window = Window::new(x, y, w, h, "rlogg");
         window.set_xclass("rlogg");
         window.set_icon(SvgImage::from_data(ICON).ok());
         let mut column = Flex::default_fill().column();
@@ -545,7 +543,7 @@ impl Ui {
 
     fn apply_look(&mut self) {
         Font::set_font(LOG_FONT, &font_name(&self.settings.font));
-        self.look.borrow_mut().choose_wide_font();
+        self.look.borrow_mut().choose_fonts();
         let look = self.look.borrow();
         let p = look.palette;
         let set = |f: fn(u8, u8, u8), color: Color| {
@@ -1090,6 +1088,17 @@ fn tab_label(title: &str) -> String {
     format::label(&short)
 }
 
+/// Centres a window of the wanted size on the screen, or makes it smaller if it
+/// does not fit. The size does not include the title bar.
+fn window_place((w, h): (i32, i32), screen: (i32, i32, i32, i32)) -> (i32, i32, i32, i32) {
+    const TITLE_BAR: i32 = 32;
+    let (left, top, width, height) = screen;
+    let (top, height) = (top + TITLE_BAR, height - TITLE_BAR);
+    let (w, h) = (w.min(width).max(500), h.min(height).max(300));
+    let (x, y) = (left + (width - w) / 2, top + (height - h) / 2);
+    (x.max(left), y.max(top), w, h)
+}
+
 /// The font in the notation of FLTK's font table: except on macOS, the first
 /// character stands for the style, and a space means regular.
 fn font_name(chosen: &str) -> String {
@@ -1145,6 +1154,15 @@ mod tests {
         let text = r"a.b*c [1] (x|y) {2} ^$ \d + - ~ & #";
         let query = SearchOptions::default().compile(&escape_regex(text));
         assert_eq!(query.unwrap().spans(text), vec![0..text.len()]);
+    }
+
+    #[test]
+    fn windows_fit_on_the_screen() {
+        let large = (0, 0, 1920, 1040);
+        assert_eq!(window_place((1100, 750), large), (410, 161, 1100, 750));
+        let small = (0, 40, 1024, 728);
+        assert_eq!(window_place((1100, 750), small), (0, 72, 1024, 696));
+        assert_eq!(window_place((10, 10), small), (262, 270, 500, 300));
     }
 
     #[test]

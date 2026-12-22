@@ -98,7 +98,10 @@ jobs:
           path: screenshots
           if-no-files-found: ignore
       - run: rustup toolchain install
-      - run: cargo test --workspace --locked
+      - run: cargo test --package rlogg-core --locked
+        timeout-minutes: 8
+      - run: cargo test --package rlogg --locked
+        timeout-minutes: 15
 
   macos:
     runs-on: macos-latest

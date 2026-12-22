@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds rlogg.exe for Windows 7, Windows Server 2012 and later, on Linux.
+# Builds rlogg.exe for Windows Server 2012 and later, on Linux.
 #
 # usage: scripts/build-windows.sh             build dist/rlogg.exe and check it
 #        scripts/build-windows.sh ARGUMENT... run another cargo command

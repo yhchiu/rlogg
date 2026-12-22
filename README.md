@@ -25,7 +25,7 @@ artifacts. There is no installer: `rlogg` is a single file.
 
 | System  | Needs |
 | ------- | ----- |
-| Windows | 64-bit Windows 7, Windows Server 2012 or later. No runtime libraries, no graphics driver. |
+| Windows | 64-bit Windows 8, Windows Server 2012 or later. No runtime libraries, no graphics driver. |
 | Linux   | X11 or XWayland, Pango and Cairo |
 | macOS   | Apple silicon. Other Macs can build it from source. |
 

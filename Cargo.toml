@@ -1,0 +1,21 @@
+[workspace]
+resolver = "2"
+members = ["crates/rlogg-core", "crates/rlogg"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+publish = false
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Tests and local runs scan large inputs, so the byte-scanning crates are always
+# optimized while our own code keeps debug assertions.
+[profile.dev.package."*"]
+opt-level = 2

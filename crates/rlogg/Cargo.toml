@@ -1,0 +1,10 @@
+[package]
+name = "rlogg"
+description = "Fast explorer for very large log files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+rlogg-core = { path = "../rlogg-core" }

@@ -1,0 +1,9 @@
+[package]
+name = "rlogg-core"
+description = "Indexing, searching and following of very large log files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]

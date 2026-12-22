@@ -1,0 +1,4 @@
+[target.x86_64-win7-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"
+# Link the C and C++ runtimes into the program, so that it needs no other files.
+rustflags = ["-C", "target-feature=+crt-static", "-C", "link-arg=-static"]

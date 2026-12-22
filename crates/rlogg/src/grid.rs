@@ -28,6 +28,8 @@ pub struct GridLine {
 pub struct Run<'a> {
     pub text: &'a str,
     pub col: usize,
+    /// Whether this is an East Asian wide character.
+    pub wide: bool,
 }
 
 const TAB: usize = 8;
@@ -161,6 +163,7 @@ impl GridLine {
             draw(Run {
                 text: &self.text[start..end],
                 col: start,
+                wide: false,
             });
             return;
         }
@@ -173,6 +176,7 @@ impl GridLine {
                 draw(Run {
                     text: &self.text[byte..until],
                     col,
+                    wide: false,
                 });
             }
         };
@@ -192,13 +196,18 @@ impl GridLine {
                 flush(&mut run, byte, &mut draw);
                 // Tabs and hidden escape sequences leave no trace.
                 if c != '\t' && next_col > col {
-                    draw(Run { text: CONTROL, col });
+                    draw(Run {
+                        text: CONTROL,
+                        col,
+                        wide: false,
+                    });
                 }
             } else if next_col - col > 1 {
                 flush(&mut run, byte, &mut draw);
                 draw(Run {
                     text: &self.text[byte..next_byte],
                     col,
+                    wide: true,
                 });
             } else {
                 run.get_or_insert((byte, col));

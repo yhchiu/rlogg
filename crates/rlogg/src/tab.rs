@@ -338,7 +338,8 @@ impl SearchBar {
 
     /// The fields that take their colours from the theme.
     pub fn apply_look(&mut self, look: &Look) {
-        self.input.set_text_font(crate::ui::LOG_FONT);
+        // The wide font has all characters that the log font has.
+        self.input.set_text_font(look.wide_font);
         self.input.set_cursor_color(look.palette.text);
         let toggles = [&self.regex, &self.case, &self.boolean, &self.inverse];
         for toggle in toggles {

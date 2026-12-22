@@ -3,7 +3,7 @@
 //! It draws everything itself and only ever reads the lines that are visible.
 
 use crate::grid::GridLine;
-use crate::look::Look;
+use crate::look::{Look, LOG_FONT};
 use crate::model::{Model, Pane};
 use crate::scroll;
 use crate::selection::{Point, Selection};
@@ -398,7 +398,7 @@ impl State {
         let look = self.look.clone();
         let look = look.borrow();
         let palette = look.palette;
-        draw::set_font(crate::ui::LOG_FONT, look.font_size);
+        draw::set_font(LOG_FONT, look.font_size);
         self.measure(w);
         self.scroll_to(self.top);
         self.load();
@@ -515,7 +515,14 @@ impl State {
             }
             draw::set_draw_color(text);
             grid.runs(bytes, cols.clone(), |run| {
-                draw::draw_text(run.text, col_x(run.col), baseline)
+                let other_font = run.wide && look.wide_font != LOG_FONT;
+                if other_font {
+                    draw::set_font(look.wide_font, look.font_size);
+                }
+                draw::draw_text(run.text, col_x(run.col), baseline);
+                if other_font {
+                    draw::set_font(LOG_FONT, look.font_size);
+                }
             });
         }
         if line.truncated && grid.cols() < cols.end {

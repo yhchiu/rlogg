@@ -5,7 +5,7 @@ use crate::export::{self, Lines};
 use crate::find_bar::FindBar;
 use crate::format;
 use crate::log_view::ViewEvent;
-use crate::look::Look;
+use crate::look::{Look, LOG_FONT, UI_FONT};
 use crate::menu_bar;
 use crate::message::{Command, Message, Outbox, TabId};
 use crate::model::Pane;
@@ -17,6 +17,7 @@ use fltk::dialog::{self, FileDialogAction, FileDialogOptions, FileDialogType, Na
 use fltk::enums::{Align, CallbackReason, CallbackTrigger, Color, Event, Font, FrameType};
 use fltk::frame::Frame;
 use fltk::group::{Flex, Group, Tabs, TabsOverflow, Tile};
+use fltk::image::SvgImage;
 use fltk::menu::{MenuButton, MenuButtonType, SysMenuBar};
 use fltk::prelude::*;
 use fltk::window::Window;
@@ -29,11 +30,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Receiver;
 use std::sync::Arc;
 
-/// Slot of FLTK's font table that holds the font for log text.
-pub const LOG_FONT: Font = Font::Screen;
-
 /// Most text that is put on the clipboard at once.
 const MAX_COPY: usize = 64 << 20;
+
+const ICON: &str = include_str!("../../../assets/rlogg.svg");
 
 /// A hint in the empty window.
 const WELCOME: &str = "Drop log files here, or press Ctrl+O to open them.";
@@ -68,6 +68,9 @@ impl Ui {
     pub fn new(settings: Settings, settings_path: Option<PathBuf>) -> Self {
         let app = app::App::default().with_scheme(app::Scheme::Gtk);
         app::set_font_size(13);
+        if cfg!(windows) {
+            Font::set_font(UI_FONT, " Segoe UI");
+        }
         app::set_scrollbar_size(15);
         let (outbox, inbox) = Outbox::new();
         let look = Rc::new(RefCell::new(Look::new(&settings)));
@@ -78,6 +81,7 @@ impl Ui {
             .with_label("rlogg")
             .center_screen();
         window.set_xclass("rlogg");
+        window.set_icon(SvgImage::from_data(ICON).ok());
         let mut column = Flex::default_fill().column();
         column.set_margin(0);
         column.set_pad(0);
@@ -540,6 +544,8 @@ impl Ui {
     }
 
     fn apply_look(&mut self) {
+        Font::set_font(LOG_FONT, &font_name(&self.settings.font));
+        self.look.borrow_mut().choose_wide_font();
         let look = self.look.borrow();
         let p = look.palette;
         let set = |f: fn(u8, u8, u8), color: Color| {
@@ -550,7 +556,6 @@ impl Ui {
         set(app::background2, p.field);
         set(app::foreground, p.text);
         set(app::set_selection_color, p.mark);
-        Font::set_font(LOG_FONT, &font_name(&self.settings.font));
         self.status.set_color(p.gutter);
         self.status.set_label_color(p.text);
         self.welcome.set_label_color(p.gutter_text);

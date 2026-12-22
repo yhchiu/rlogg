@@ -2,7 +2,8 @@
 //! painted.
 
 use crate::settings::{Highlighter, SearchOptions, Settings, Theme};
-use fltk::enums::Color;
+use fltk::draw;
+use fltk::enums::{Color, Font};
 use rlogg_core::query::Query;
 
 pub struct Palette {
@@ -69,9 +70,17 @@ pub struct CompiledHighlighter {
     pub background: Option<Color>,
 }
 
+/// Slot of FLTK's font table that holds the font for log text.
+pub const LOG_FONT: Font = Font::Screen;
+
+/// Slot with the font of menus and buttons.
+pub const UI_FONT: Font = Font::Helvetica;
+
 pub struct Look {
     pub palette: &'static Palette,
     pub font_size: i32,
+    /// Font for East Asian wide characters.
+    pub wide_font: Font,
     pub line_numbers: bool,
     pub hide_ansi: bool,
     pub highlighters: Vec<CompiledHighlighter>,
@@ -117,6 +126,7 @@ impl Look {
                 Theme::Dark => &DARK,
             },
             font_size: settings.font_size,
+            wide_font: LOG_FONT,
             line_numbers: settings.line_numbers,
             hide_ansi: settings.hide_ansi,
             // The editor refuses broken rules, so only a file edited by hand
@@ -127,6 +137,17 @@ impl Look {
                 .filter_map(|h| compile(h).ok())
                 .collect(),
         }
+    }
+
+    /// Fonts for western languages have no East Asian characters. Other
+    /// systems then take them from another font, but on Windows only a few fonts
+    /// are linked to others. The font of the user interface is one of them.
+    /// Needs `LOG_FONT` to be set.
+    pub fn choose_wide_font(&mut self) {
+        draw::set_font(LOG_FONT, self.font_size);
+        // A missing character is drawn as a box that takes one cell.
+        let has_wide = draw::width("\u{4E00}") > 1.5 * draw::width("0");
+        self.wide_font = if has_wide { LOG_FONT } else { UI_FONT };
     }
 }
 

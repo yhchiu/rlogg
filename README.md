@@ -20,8 +20,8 @@ expressions, and uses little memory and processor time.
 
 ## Installation
 
-Each run of the [CI workflow](.github/workflows/ci.yml) keeps the programs for Windows, Linux and macOS as
-artifacts. There is no installer: `rlogg` is a single file.
+Each run of the [CI workflow](.github/workflows/ci.yml) keeps the programs for Windows and Linux as artifacts, and
+runs for the `master` branch also keep the one for macOS. There is no installer: `rlogg` is a single file.
 
 | System  | Needs |
 | ------- | ----- |

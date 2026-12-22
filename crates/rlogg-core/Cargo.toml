@@ -7,13 +7,18 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+bzip2 = "0.6"
 chardetng = "1.0"
 encoding_rs = "0.8.44"
 fancy-regex = "0.22"
+flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 grep-matcher = "0.1.10"
 grep-regex = "0.1.15"
+lzma-rust2 = { version = "0.27", default-features = false, features = ["std", "optimization", "xz"] }
 memchr = "2.8"
 roaring = "0.12"
+ruzstd = "0.9"
+tempfile = "3.27"
 
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
@@ -24,4 +29,3 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_
 
 [dev-dependencies]
 proptest = { version = "1.12", default-features = false, features = ["std"] }
-tempfile = "3.27"

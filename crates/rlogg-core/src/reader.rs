@@ -138,6 +138,29 @@ impl<'a> LineReader<'a> {
         })
     }
 
+    /// Copies the line that starts at `offset` with its line ending, whatever
+    /// its length. Returns the start of the next line, if there is one.
+    pub fn copy_line(
+        &mut self,
+        mut offset: u64,
+        out: &mut impl io::Write,
+    ) -> io::Result<Option<u64>> {
+        loop {
+            self.load(offset, offset)?;
+            let data = &self.buf[(offset - self.buf_start) as usize..];
+            if let Some(end) = self.newline.find_end(data) {
+                out.write_all(&data[..end])?;
+                return Ok(Some(offset + end as u64));
+            }
+            let whole = data.len() / self.newline.unit() * self.newline.unit();
+            if whole == 0 {
+                return Ok(None);
+            }
+            out.write_all(&data[..whole])?;
+            offset += whole as u64;
+        }
+    }
+
     /// Reads and decodes lines, given in any order. Lines that cannot be found
     /// are left out. `cap` limits the length of each line in bytes.
     pub fn read_lines(

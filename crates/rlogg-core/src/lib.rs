@@ -3,6 +3,8 @@
 //! Nothing here depends on a GUI. Files are read with positioned reads into
 //! small buffers and are never memory-mapped or loaded as a whole.
 
+pub mod archive;
+pub mod document;
 pub mod encoding;
 pub mod index;
 pub mod lines;

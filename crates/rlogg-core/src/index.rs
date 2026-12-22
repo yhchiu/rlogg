@@ -156,9 +156,9 @@ impl LineIndex {
         self.size > self.data_start && !self.ends_with_newline
     }
 
-    /// Number of newlines before chunk `chunk`.
-    pub fn newlines_before_chunk(&self, chunk: u64) -> u64 {
-        self.before[chunk as usize]
+    /// Number of newlines before chunk `chunk`, if it is indexed.
+    pub fn newlines_before_chunk(&self, chunk: u64) -> Option<u64> {
+        self.before.get(chunk as usize).copied()
     }
 
     /// Finds where `line` starts: the bytes to scan, and how many newlines to

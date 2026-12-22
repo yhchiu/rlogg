@@ -5,5 +5,9 @@
 
 pub mod encoding;
 pub mod index;
+pub mod lines;
+pub mod priority;
+pub mod query;
 pub mod reader;
+pub mod search;
 pub mod source;

@@ -1,6 +1,6 @@
 # Linux archive, deb and rpm
 
-Status: open
+Status: done
 
 Build with an old glibc (ADR 4) and make the three files from the same program.
 

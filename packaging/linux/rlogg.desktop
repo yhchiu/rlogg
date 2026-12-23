@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=rlogg
+GenericName=Log Explorer
+GenericName[zh_TW]=記錄檔檢視器
+Comment=Explore very large log files
+Comment[zh_TW]=瀏覽與搜尋超大記錄檔
+Exec=rlogg %F
+Icon=rlogg
+Terminal=false
+Categories=Utility;
+Keywords=log;tail;search;
+MimeType=text/x-log;text/plain;
+StartupWMClass=rlogg

@@ -50,10 +50,34 @@ jobs:
           name: screenshots-linux
           path: screenshots
           if-no-files-found: ignore
+
+  # The released Linux program. It is built with old libraries, see docs/adr/0004.
+  linux-packages:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install the packaging tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends rpm desktop-file-utils
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: linux-packages-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml', 'packaging/linux/Dockerfile') }}
+      - run: rustup toolchain install
+      - run: scripts/build-linux.sh
+      - run: scripts/package-linux.sh
+      - name: Install, test and remove the packages on old and new distributions
+        run: scripts/test-linux-packages.sh ubuntu:18.04 debian:13 almalinux:8 fedora:latest
       - uses: actions/upload-artifact@v6
         with:
-          name: rlogg-linux-x86_64
-          path: target/release/rlogg
+          name: release-linux
+          path: dist/rlogg-*-linux-*
+          if-no-files-found: error
+          retention-days: 7
 
   # The released Windows program. It is built on Linux, see docs/adr/0003.
   windows-build:

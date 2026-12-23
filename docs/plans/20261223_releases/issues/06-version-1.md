@@ -1,6 +1,6 @@
 # Version 1.0.0
 
-Status: open
+Status: done
 
 Set the version, push the commits to `master`, and push the tag when all jobs have passed.
 

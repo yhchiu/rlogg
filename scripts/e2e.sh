@@ -20,18 +20,33 @@ cleanup() {
 }
 trap cleanup EXIT
 
-fail() { echo "FAILED: $*" >&2; shot failure; exit 1; }
 shot() { [ -z "${E2E_SCREENSHOTS:-}" ] || import -window root "$E2E_SCREENSHOTS/$1.png"; }
+fail() { echo "FAILED: $*" >&2; shot failure || true; exit 1; }
 
-# Let the X server choose a free display.
+# Runs a command until it succeeds. NAME is a program that was started with the
+# process number PID and writes to $work/NAME.
+wait_for() { # NAME PID COMMAND...
+    local name=$1 pid=$2
+    shift 2
+    for _ in $(seq 600); do
+        "$@" >/dev/null 2>&1 && return
+        kill -0 "$pid" 2>/dev/null || fail "$name ended: $(cat "$work/$name")"
+        sleep 0.1
+    done
+    fail "$name is not ready after a minute: $(cat "$work/$name")"
+}
+
+# Let the X server choose a free display. It can take seconds to start.
 exec 9>"$work/display"
-Xvfb -displayfd 9 -screen 0 1200x800x24 >/dev/null 2>&1 &
+Xvfb -displayfd 9 -screen 0 1200x800x24 >"$work/Xvfb" 2>&1 &
 pids+=($!)
-for _ in $(seq 50); do [ -s "$work/display" ] && break; sleep 0.1; done
+wait_for Xvfb $! test -s "$work/display"
 DISPLAY=:$(cat "$work/display")
 export DISPLAY
-openbox >/dev/null 2>&1 &
+# A window that is opened before the window manager is ready can stay hidden.
+openbox >"$work/openbox" 2>&1 &
 pids+=($!)
+wait_for openbox $! xdotool get_num_desktops
 
 log=$work/app.log
 settings=$work/settings.toml

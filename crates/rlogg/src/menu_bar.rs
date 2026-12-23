@@ -201,6 +201,12 @@ pub fn fill(
         add(&label, none, on, command(Command::Encoding(Some(name))));
     }
     add(
+        "&Help/&Licences...\t",
+        none,
+        normal,
+        command(Command::Licences),
+    );
+    add(
         "&Help/&About rlogg\t",
         none,
         normal,

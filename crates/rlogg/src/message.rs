@@ -61,6 +61,7 @@ pub enum Command {
     NextTab { forward: bool },
     Highlighters,
     Preferences,
+    Licences,
     About,
 }
 

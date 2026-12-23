@@ -104,3 +104,9 @@ mingw-w64 for older versions as well:
 
 This also checks that Windows Server 2012 has every system function that the program imports. See
 [ADR 3](docs/adr/0003-windows-server-2012-target.md).
+
+## Licence
+
+rlogg is free software under the [GNU General Public License, version 3](LICENSE). It is based in part on the work of
+the [FLTK project](https://www.fltk.org). [NOTICES.txt](NOTICES.txt) has the licences of the libraries that are part of
+the program. Both texts are also in the program, under Help > Licences.

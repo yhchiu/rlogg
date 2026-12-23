@@ -38,6 +38,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+      - run: scripts/notices.py --check
       - run: cargo build --release --locked
       - name: End-to-end test
         run: |

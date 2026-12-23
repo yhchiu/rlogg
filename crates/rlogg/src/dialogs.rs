@@ -7,18 +7,22 @@ use fltk::app;
 use fltk::browser::HoldBrowser;
 use fltk::button::{Button, CheckButton, ReturnButton};
 use fltk::dialog;
-use fltk::enums::{Align, CallbackTrigger, Color};
+use fltk::enums::{Align, CallbackTrigger, Color, Font};
 use fltk::frame::Frame;
 use fltk::group::{Flex, Group};
 use fltk::input::Input;
 use fltk::menu::Choice;
 use fltk::misc::{InputChoice, Spinner};
 use fltk::prelude::*;
+use fltk::text::{TextBuffer, TextDisplay};
 use fltk::window::Window;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 const ROW: i32 = 28;
+
+const LICENCE: &str = include_str!("../../../LICENSE");
+const NOTICES: &str = include_str!("../../../NOTICES.txt");
 
 /// Copies what the user entered into the settings.
 type Apply = Box<dyn Fn(&mut Settings)>;
@@ -63,6 +67,41 @@ fn run(title: &str, (w, h): (i32, i32), build: impl FnOnce(&mut Flex)) -> bool {
     }
     Window::delete(window);
     accepted.get()
+}
+
+/// Shows the licences of rlogg and of the libraries in it.
+pub fn licences() {
+    Group::set_current(None::<&Group>);
+    let mut window = Window::default()
+        .with_size(660, 520)
+        .with_label("Licences")
+        .center_screen();
+    let mut column = Flex::default_fill().column();
+    column.set_margin(12);
+    column.set_pad(8);
+    let mut buffer = TextBuffer::default();
+    buffer.set_text(&format!(
+        "rlogg is free software under the GNU General Public License, version 3.\n\
+         The licences of the libraries in it follow after that one.\n\n{LICENCE}\n{NOTICES}"
+    ));
+    let mut text = TextDisplay::default();
+    text.set_text_font(Font::Courier);
+    text.set_text_size(12);
+    text.set_buffer(buffer);
+    let mut close = Button::default().with_label("Close");
+    column.fixed(&close, ROW);
+    column.end();
+    window.end();
+    window.resizable(&column);
+    window.make_modal(true);
+
+    let mut shown = window.clone();
+    close.set_callback(move |_| shown.hide());
+    window.show();
+    while window.shown() {
+        app::wait();
+    }
+    Window::delete(window);
 }
 
 /// Adds a row with a label on the left.

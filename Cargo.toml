@@ -6,6 +6,8 @@ members = ["crates/rlogg-core", "crates/rlogg"]
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.96"
+license = "GPL-3.0-only"
+repository = "https://github.com/yhchiu/rlogg"
 publish = false
 
 [profile.release]

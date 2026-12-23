@@ -20,14 +20,27 @@ expressions, and uses little memory and processor time.
 
 ## Installation
 
-Each run of the [CI workflow](.github/workflows/ci.yml) keeps the programs for Windows and Linux as artifacts, and
-runs for the `master` branch also keep the one for macOS. There is no installer: `rlogg` is a single file.
+Download a file from the **[latest release](https://github.com/yhchiu/rlogg/releases/latest)**. `VERSION` stands for
+its number.
 
-| System  | Needs |
-| ------- | ----- |
-| Windows | 64-bit Windows 8, Windows Server 2012 or later. No runtime libraries, no graphics driver. |
-| Linux   | X11 or XWayland, Pango and Cairo |
-| macOS   | Apple silicon. Other Macs can build it from source. |
+| System | Installer | Without installation |
+| ------ | --------- | -------------------- |
+| Windows 8, Windows Server 2012 or later, 64-bit | Run `rlogg-VERSION-windows-x86_64-setup.exe`. | Run `rlogg-VERSION-windows-x86_64.exe`. |
+| macOS 11 or later, Apple silicon or Intel | Open the `.dmg` file and drag rlogg to Applications. | Unpack the `.app.zip` file and open rlogg. |
+| Ubuntu 18.04, Debian 12 or later | `sudo apt install ./rlogg-VERSION-linux-amd64.deb` | Unpack the `.tar.gz` file and run `rlogg` in it. |
+| Fedora, RHEL 8 or later | `sudo dnf install ./rlogg-VERSION-linux-x86_64.rpm` | Use the same `.tar.gz` file. |
+
+The programs are not signed with a certificate, so the system warns about them at the first start:
+
+- On Windows, choose **More info**, then **Run anyway**.
+- On macOS, try to open rlogg once, then choose **Open Anyway** in System Settings under Privacy & Security.
+
+`SHA256SUMS.txt` in the release has the checksums of all files.
+
+The setup program for Windows installs rlogg for the current user and needs no administrator, runtime libraries or
+graphics driver. On Linux, rlogg needs X11 or XWayland. The packages list rlogg under "Open with" for log and text
+files, but do not make it the default program. To update, close rlogg and install the new version. Uninstalling keeps
+the settings.
 
 On Windows, files are never held open while nothing is read, so rlogg does not stand in the way of programs that
 rename or delete their logs.
@@ -104,6 +117,8 @@ mingw-w64 for older versions as well:
 
 This also checks that Windows Server 2012 has every system function that the program imports. See
 [ADR 3](docs/adr/0003-windows-server-2012-target.md).
+
+[Releasing](docs/releasing.md) explains how the packages are made.
 
 ## Licence
 

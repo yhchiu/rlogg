@@ -39,6 +39,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
       - run: scripts/notices.py --check
+      - run: scripts/test-collect-release.sh
       - run: cargo build --release --locked
       - name: End-to-end test
         run: |
@@ -145,10 +146,13 @@ jobs:
       - run: cargo test --package rlogg --locked
         timeout-minutes: 15
 
-  # A minute on macOS costs about ten times as much as one on Linux, so other
-  # branches skip this job unless the workflow is started by hand.
+  # A minute on macOS counts about ten times as much as one on Linux, so other
+  # branches skip this job unless the workflow is started by hand. The jobs
+  # below need it, so they are skipped too.
   macos:
-    if: github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch'
+    if: >-
+      github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/v') ||
+      github.event_name == 'workflow_dispatch'
     runs-on: macos-latest
     timeout-minutes: 30
     steps:
@@ -178,3 +182,48 @@ jobs:
           path: dist/rlogg-*-macos-*
           if-no-files-found: error
           retention-days: 7
+
+  collect:
+    needs: [linux, linux-packages, windows, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: release
+      - name: Check that the release is complete and write the checksums
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: scripts/collect-release.sh release ${TAG:+"$TAG"}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: all-packages
+          path: release
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only this job can write to the repository. See docs/releasing.md.
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: collect
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v7
+        with:
+          name: all-packages
+          path: release
+      - run: sha256sum --check --strict SHA256SUMS.txt
+        working-directory: release
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --title "rlogg $GITHUB_REF_NAME" \
+            --notes-file packaging/release-notes.md --generate-notes

@@ -1,6 +1,6 @@
 # macOS app, disk image and archive
 
-Status: open
+Status: done
 
 A universal app that also opens files from the Finder.
 

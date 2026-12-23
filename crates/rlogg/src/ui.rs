@@ -64,6 +64,25 @@ fn alert(text: &str) {
     dialog::alert_default(&format::label(text));
 }
 
+/// Opens the files that the user opens with rlogg in the Finder, or drops on
+/// its icon. macOS does not pass them as arguments.
+#[cfg(target_os = "macos")]
+fn receive_files(outbox: &Outbox) {
+    use std::ffi::{c_char, CStr, OsStr};
+    use std::os::unix::ffi::OsStrExt;
+    use std::sync::OnceLock;
+
+    static OUTBOX: OnceLock<Outbox> = OnceLock::new();
+    let _ = OUTBOX.set(outbox.clone());
+    app::raw_open_callback(Some(|path: *const c_char| {
+        // SAFETY: FLTK calls this with a C string.
+        let path = OsStr::from_bytes(unsafe { CStr::from_ptr(path) }.to_bytes());
+        if let Some(outbox) = OUTBOX.get() {
+            outbox.send(Message::Open(vec![path.into()]));
+        }
+    }));
+}
+
 impl Ui {
     pub fn new(settings: Settings, settings_path: Option<PathBuf>) -> Self {
         let app = app::App::default().with_scheme(app::Scheme::Gtk);
@@ -73,6 +92,8 @@ impl Ui {
         }
         app::set_scrollbar_size(15);
         let (outbox, inbox) = Outbox::new();
+        #[cfg(target_os = "macos")]
+        receive_files(&outbox);
         let look = Rc::new(RefCell::new(Look::new(&settings)));
         let screen = app::screen_work_area(0);
         let (x, y, w, h) = window_place(settings.window_size, screen);

@@ -162,9 +162,19 @@ jobs:
           key: macos-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}
       - run: rustup toolchain install
       - run: cargo test --workspace --locked
-      - run: cargo build --release --locked
-      - run: target/release/rlogg --version
+      - run: scripts/package-macos.sh
+      - name: Check both packages and open a file with them
+        run: scripts/test-macos-packages.sh screenshots
+        timeout-minutes: 10
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots-macos
+          path: screenshots
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v6
         with:
-          name: rlogg-macos-aarch64
-          path: target/release/rlogg
+          name: release-macos
+          path: dist/rlogg-*-macos-*
+          if-no-files-found: error
+          retention-days: 7

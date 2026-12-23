@@ -1,6 +1,6 @@
 # Windows installer
 
-Status: open
+Status: done
 
 A setup program for the current user, with a Start menu entry and an uninstaller.
 

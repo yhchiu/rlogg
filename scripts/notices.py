@@ -119,7 +119,7 @@ def notices():
     yield "PNG library in FLTK", (fltk / "png/LICENSE").read_text(encoding="utf-8")
     yield "zlib in FLTK", comment(fltk / "zlib/zlib.h")
     yield "NanoSVG in FLTK", comment(fltk / "nanosvg/nanosvg.h")
-    yield "MinGW-w64 runtime (Windows only)", (ROOT / "packaging/mingw-w64-licence.txt").read_text()
+    yield "MinGW-w64 runtime (Windows only)", (ROOT / "packaging/windows/mingw-w64-licence.txt").read_text()
     for text, names in others.items():
         yield ", ".join(names), text
     names = "\n".join(

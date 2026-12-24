@@ -35,6 +35,9 @@ The programs are not signed with a certificate, so the system warns about them a
 - On Windows, choose **More info**, then **Run anyway**.
 - On macOS, try to open rlogg once, then choose **Open Anyway** in System Settings under Privacy & Security.
 
+The macOS version has only had automatic tests, on a Mac with Apple silicon: both downloads start and open a file.
+Nobody has worked with it on a Mac yet, so please [report problems](https://github.com/yhchiu/rlogg/issues).
+
 `SHA256SUMS.txt` in the release has the checksums of all files.
 
 The setup program for Windows installs rlogg for the current user and needs no administrator, runtime libraries or

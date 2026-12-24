@@ -7,3 +7,6 @@
 
 The programs are not signed with a certificate, so Windows and macOS warn about them at the first start. See
 [Installation](https://github.com/yhchiu/rlogg#installation).
+
+The macOS version has only had automatic tests, on a Mac with Apple silicon. Nobody has worked with it on a Mac yet, so
+please [report problems](https://github.com/yhchiu/rlogg/issues).

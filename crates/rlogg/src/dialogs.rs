@@ -24,12 +24,15 @@ const ROW: i32 = 28;
 const LICENCE: &str = include_str!("../../../LICENSE");
 const NOTICES: &str = include_str!("../../../NOTICES.txt");
 
-/// Copies what the user entered into the settings.
-type Apply = Box<dyn Fn(&mut Settings)>;
-
-/// Opens a window, builds its content and waits until it is closed. Returns
-/// whether it was accepted.
-fn run(title: &str, (w, h): (i32, i32), build: impl FnOnce(&mut Flex)) -> bool {
+/// Opens a window, builds its content and waits until it is closed.
+///
+/// `build` returns a function that reads what the user entered. It is called
+/// only if the user accepts, and before the widgets are deleted.
+fn run<T, R: FnOnce() -> T>(
+    title: &str,
+    (w, h): (i32, i32),
+    build: impl FnOnce(&mut Flex) -> R,
+) -> Option<T> {
     Group::set_current(None::<&Group>);
     let mut window = Window::default()
         .with_size(w, h)
@@ -38,7 +41,7 @@ fn run(title: &str, (w, h): (i32, i32), build: impl FnOnce(&mut Flex)) -> bool {
     let mut column = Flex::default_fill().column();
     column.set_margin(12);
     column.set_pad(6);
-    build(&mut column);
+    let read = build(&mut column);
 
     let mut buttons = Flex::default().row();
     buttons.set_pad(8);
@@ -65,8 +68,9 @@ fn run(title: &str, (w, h): (i32, i32), build: impl FnOnce(&mut Flex)) -> bool {
     while window.shown() {
         app::wait();
     }
+    let entered = accepted.get().then(read);
     Window::delete(window);
-    accepted.get()
+    entered
 }
 
 /// Shows the licences of rlogg and of the libraries in it.
@@ -134,9 +138,7 @@ fn spinner(range: (f64, f64), step: f64, value: f64) -> Spinner {
 /// Lets the user edit the preferences. Returns `None` if nothing changes.
 pub fn preferences(settings: &Settings) -> Option<Settings> {
     const DEFAULT_FONT: &str = "(default)";
-    let mut new = settings.clone();
-    let mut read: Option<Apply> = None;
-    let accepted = run("Preferences", (470, 370), |column| {
+    let new = run("Preferences", (470, 370), |column| {
         let font = labelled(column, "Font (monospaced)", InputChoice::default);
         font.clone().add(&format::menu_label(DEFAULT_FONT));
         for name in font_names() {
@@ -170,27 +172,29 @@ pub fn preferences(settings: &Settings) -> Option<Settings> {
             .with_label("Search threads and the interval apply to files opened from now on.");
         note.set_label_size(11);
         note.set_align(Align::Inside | Align::Left | Align::Wrap);
-        read = Some(Box::new(move |s| {
+        move || {
             let name = font.value().unwrap_or_default();
-            s.font = if name == DEFAULT_FONT {
-                String::new()
-            } else {
-                name
-            };
-            s.font_size = size.value() as i32;
-            s.theme = if theme.value() == 1 {
-                Theme::Dark
-            } else {
-                Theme::Light
-            };
-            s.search_threads = threads.value() as usize;
-            s.poll_ms = poll.value() as u64;
-            s.line_numbers = numbers.value();
-            s.hide_ansi = ansi.value();
-            s.restore_session = session.value();
-        }));
-    });
-    read.filter(|_| accepted)?(&mut new);
+            Settings {
+                font: if name == DEFAULT_FONT {
+                    String::new()
+                } else {
+                    name
+                },
+                font_size: size.value() as i32,
+                theme: if theme.value() == 1 {
+                    Theme::Dark
+                } else {
+                    Theme::Light
+                },
+                search_threads: threads.value() as usize,
+                poll_ms: poll.value() as u64,
+                line_numbers: numbers.value(),
+                hide_ansi: ansi.value(),
+                restore_session: session.value(),
+                ..settings.clone()
+            }
+        }
+    })?;
     (new != *settings).then_some(new)
 }
 
@@ -346,12 +350,10 @@ pub fn highlighters(current: &[Highlighter]) -> Option<Vec<Highlighter>> {
     let rules = Rc::new(RefCell::new(current.to_vec()));
     loop {
         let shared = rules.clone();
-        let accepted = run("Highlighters", (620, 430), |column| {
+        run("Highlighters", (620, 430), |column| {
             build_editor(column, shared);
-        });
-        if !accepted {
-            return None;
-        }
+            || ()
+        })?;
         rules.borrow_mut().retain(|r| !r.pattern.is_empty());
         let broken = rules.borrow().iter().find_map(|r| {
             look::compile(r)

@@ -71,6 +71,7 @@ text() { xdotool type --delay 20 "$1"; sleep "${E2E_DELAY:-0.5}"; }
 quit() {
     keys ctrl+q
     timeout 20 tail --pid="$app" -f /dev/null || fail "the program does not end"
+    wait "$app" || fail "the program ended with code $?: $(cat "$work/output")"
 }
 saved() { grep -qF -- "$1" "$settings" || fail "not in the settings: $1"$'\n'"$(cat "$settings")"; }
 clipboard() {
@@ -129,6 +130,29 @@ sleep 1.5
 shot rotated
 keys ctrl+a ctrl+c
 clipboard "first line of the next file"
+
+echo "change the preferences and the highlighters"
+keys alt+t p
+keys ctrl+a
+text 'DejaVu Sans Mono'
+keys Tab Tab ctrl+a
+text 20
+shot preferences
+# A field with a number keeps the return key for itself.
+keys Tab Return
+# The new font is in use, and the window opens again with the new values.
+shot font
+keys alt+t p
+keys Escape
+keys alt+t h
+keys Tab space
+text 'next file'
+shot highlighters
+keys Return
+shot highlighted
 quit
 saved 'marks = []'
+saved 'font = "DejaVu Sans Mono"'
+saved 'font_size = 20'
+saved 'pattern = "next file"'
 echo "passed"

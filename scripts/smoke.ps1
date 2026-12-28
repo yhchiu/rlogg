@@ -1,5 +1,6 @@
 # Starts the Windows program on a real desktop, searches with the keyboard,
-# rotates the log, quits, and checks the settings that it saved.
+# rotates the log, changes the font, quits, and checks the settings that it
+# saved.
 #
 # usage: scripts/smoke.ps1 PROGRAM SCREENSHOT_DIRECTORY
 param(
@@ -73,6 +74,18 @@ try {
     Start-Sleep 2
     Save-Screenshot 'rotated'
 
+    Send '%t'
+    Send 'p'
+    Send '^a'
+    Send 'Courier New{TAB}{TAB}'
+    Send '^a'
+    Send '20{TAB}'
+    Save-Screenshot 'preferences'
+    Send '{ENTER}'
+    $process.Refresh()
+    if ($process.HasExited) { throw "The preferences ended the program with code $($process.ExitCode)" }
+    Save-Screenshot 'font'
+
     Send '^q'
     if (-not $process.WaitForExit(20000)) { throw 'The program does not end' }
 }
@@ -83,6 +96,8 @@ finally {
     }
 }
 $saved = Get-Content $settings -Raw
-if (-not $saved.Contains('search = "ERROR.*4200"')) { throw "Wrong settings:`n$saved" }
+foreach ($line in 'search = "ERROR.*4200"', 'font = "Courier New"', 'font_size = 20') {
+    if (-not $saved.Contains($line)) { throw "Not in the settings: $line`n$saved" }
+}
 Remove-Item $work -Recurse
 'passed'

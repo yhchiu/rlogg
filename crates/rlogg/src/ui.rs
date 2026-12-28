@@ -548,7 +548,7 @@ impl Ui {
                 dialog::message_default(&format!(
                     "rlogg {}\n\n\
                      A fast explorer for very large log files.\n\n\
-                     Copyright (C) 2026 rlogg contributors\n\
+                     Copyright (C) Yu-Hsiung Chiu\n\
                      Free software under the GNU General Public License, version 3,\n\
                      without any warranty. See Help > Licences.\n\n\
                      Based in part on the work of the FLTK project (https://www.fltk.org).",
